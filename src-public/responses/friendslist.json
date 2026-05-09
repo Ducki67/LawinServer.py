@@ -40,5 +40,12 @@
     "direction": "OUTBOUND",
     "created": "2026-05-09T12:10:42.923Z",
     "favorite": false
+  },
+  {
+    "accountId": "playerprojectrebootdev",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-05-09T12:51:51.335Z",
+    "favorite": false
   }
 ]

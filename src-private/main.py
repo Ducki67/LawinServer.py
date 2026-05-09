@@ -94,29 +94,8 @@ def parse_version_info(request: Request) -> dict[str, Any]:
 				release_raw = f"{parts[0]}.{parts[1]}{parts[2]}"
 			build = float(release_raw)
 			season = int(parts[0])
-			# Map build version to correct lobby background key used by content pages.
-			_lobby_map: dict[int, str] = {
-				1: "LobbyWinterDecor",
-				2: "LobbyWinterDecor",
-				3: "LobbySeason3",
-				4: "LobbySeason4",
-				5: "LobbyFortSummerEvent",
-				6: "LobbyHalloween",
-				7: "LobbyWinterDecor",
-				8: "LobbySeason8",
-				9: "LobbySeason9",
-				10: "LobbySeason10",
-				11: "LobbyWinterFest",
-				12: "LobbySeason12",
-				13: "LobbySeason13",
-				14: "LobbySeason14",
-				15: "LobbySeason15",
-				16: "LobbySeason16",
-				17: "LobbySeason17",
-				18: "LobbySeason18",
-				19: "LobbySeason19",
-			}
-			lobby = _lobby_map.get(season, f"LobbySeason{season}")
+			# Original Lawin behavior: use LobbySeason{season} for parsed versions.
+			lobby = f"LobbySeason{season}"
 		except Exception:
 			pass
 
@@ -140,6 +119,50 @@ def parse_version_info(request: Request) -> dict[str, Any]:
 	}
 
 
+def choose_translations_in_json(obj: Any, request: Request, target_language: str = "") -> Any:
+	"""Collapse translation maps to a single language value, matching Lawin behavior."""
+	language = (target_language or "").strip()
+	if not language:
+		accept = (request.headers.get("accept-language", "") or "").strip()
+		if accept:
+			if "-" in accept and accept not in ("es-419", "pt-BR"):
+				language = accept.split("-")[0]
+			else:
+				language = accept
+		else:
+			language = "en"
+
+	def _visit(value: Any) -> Any:
+		if isinstance(value, list):
+			return [_visit(v) for v in value]
+		if isinstance(value, dict):
+			mapped = {k: _visit(v) for k, v in value.items()}
+			if language in mapped and isinstance(mapped[language], (str, int, float, bool)):
+				return mapped[language]
+			if "en" in mapped and isinstance(mapped["en"], (str, int, float, bool)):
+				return mapped["en"]
+			return mapped
+		return value
+
+	return _visit(obj)
+
+
+def chapter_and_season_from_release(release_season: int) -> tuple[int, int]:
+	"""Convert global release season (e.g. 23) to chapter/season-in-chapter."""
+	if release_season <= 10:
+		return 1, max(release_season, 1)
+	if release_season <= 18:
+		return 2, release_season - 10
+	if release_season <= 22:
+		return 3, release_season - 18
+	if release_season <= 26:
+		return 4, release_season - 22
+	# Chapter 5+ cadence is currently 4 seasons per chapter.
+	chapter = 5 + max(release_season - 27, 0) // 4
+	chapter_season = ((release_season - 27) % 4) + 1
+	return chapter, chapter_season
+
+
 def timeline_events_for_version(memory: dict[str, Any]) -> list[str]:
 	season = int(memory.get("season", 2))
 	build = float(memory.get("build", 2.0))
@@ -149,16 +172,75 @@ def timeline_events_for_version(memory: dict[str, Any]) -> list[str]:
 		1: [],
 		2: [],
 		3: ["EventFlag.Spring_Lobby"],
-		4: ["EventFlag.RocketLaunch"],
-		5: ["EventFlag.AutumnDecoration"],
-		6: ["EventFlag.HalloweenDecoration"],
-		7: ["EventFlag.HalloweenDecoration", "EventFlag.WinterDecoration"],
-		8: ["EventFlag.PirateDecoration"],
-		9: ["EventFlag.TechRocks"],
-		10: ["EventFlag.Chapter2Preroll"],
+		4: [
+			"EventFlag.Blockbuster2018",
+			"EventFlag.Blockbuster2018Phase1",
+			"EventFlag.Blockbuster2018Phase2",
+			"EventFlag.Blockbuster2018Phase3",
+			"EventFlag.Blockbuster2018Phase4",
+			"EventFlag.RocketLaunch",
+		],
+		5: [
+			"EventFlag.RoadTrip2018",
+			"EventFlag.Horde",
+			"EventFlag.Anniversary2018_BR",
+			"EventFlag.LTM_Heist",
+			"EventFlag.AutumnDecoration",
+		],
+		6: [
+			"EventFlag.LTM_Fortnitemares",
+			"EventFlag.LTM_LilKevin",
+			"EventFlag.Fortnitemares",
+			"EventFlag.FortnitemaresPhase1",
+			"EventFlag.FortnitemaresPhase2",
+			"EventFlag.HalloweenDecoration",
+		],
+		7: [
+			"EventFlag.Frostnite",
+			"EventFlag.LTM_14DaysOfFortnite",
+			"EventFlag.LTE_Festivus",
+			"EventFlag.LTM_WinterDeimos",
+			"EventFlag.LTE_S7_OverTime",
+			"EventFlag.HolidayDeco",
+			"EventFlag.WinterDecoration",
+			"EventFlag.WinterFest",
+			"EventFlag.HalloweenDecoration",
+		],
+		8: [
+			"EventFlag.PirateDecoration",
+			"EventFlag.Spring2019",
+			"EventFlag.Spring2019.Phase1",
+		],
+		9: [
+			"EventFlag.Season9.Phase1",
+			"EventFlag.Season9.Phase2",
+			"EventFlag.Anniversary2019_BR",
+			"EventFlag.TechRocks",
+		],
+		10: [
+			"EventFlag.Mayday",
+			"EventFlag.S10_Oak",
+			"EventFlag.S10_Mystery",
+			"EventFlag.LTE_BlackMonday",
+			"EventFlag.Season10.Phase2",
+			"EventFlag.Season10.Phase3",
+			"EventFlag.Chapter2Preroll",
+		],
 		# Chapter 2
-		11: ["EventFlag.LTE_WinterFest", "EventFlag.LTE_WinterFestTab"],
-		12: ["EventFlag.Agency"],
+		11: [
+			"EventFlag.LTE_WinterFest",
+			"EventFlag.LTE_WinterFestTab",
+			"EventFlag.Season11.WinterFest.Quests.Phase1",
+			"EventFlag.Season11.WinterFest.Quests.Phase2",
+			"EventFlag.Season11.WinterFest.Quests.Phase3",
+		],
+		12: [
+			"EventFlag.Agency",
+			"EventFlag.LTE_SpyGames",
+			"EventFlag.LTE_JerkyChallenges",
+			"EventFlag.LTE_Oro",
+			"EventFlag.LTE_StormTheAgency",
+		],
 		13: ["EventFlag.Wetlands"],
 		14: ["EventFlag.Authority", "EventFlag.TheFoundation"],
 		15: ["EventFlag.SpireQuests"],
@@ -221,9 +303,66 @@ def timeline_events_for_version(memory: dict[str, Any]) -> list[str]:
 		31: ["EventFlag.Event_S31_Birthday", "EventFlag.Event_S31_QuestDeckBed", "Event_S31_FoundQuests_GreenTown", "Event_S31_FoundQuests_PB_P01", "Event_S31_FoundQuests_PB_P02", "EventFlag.Event_S31_FoundQuests_TroutWrist", "EventFlag.Event_S31_LevelUpPass", "EventFlag.Event_S31_MobileQuests", "EventFlag.Event_S31_RebootRally", "EventFlag.Event_S31_Sweatember"],
 		32: ["EventFlag.Event_S32_RebootRally", "EventFlag.Event_S32_ScytheGold"],
 		33: ["EventFlag.Event_S33_BlondeJaw", "EventFlag.Event_S33_Scenario_BatterBoi", "EventFlag.Event_Scenario_Shell", "EventFlag.Event_S33_NarrativeBattleQuest", "EventFlag.Event_S33_ChatQuest"],
+		34: [
+			"EventFlag.Event_S34_StoryQuests_EOS_02",
+			"EventFlag.Event_S34_StoryQuests_P1",
+			"EventFlag.Event_S34_WeaponExpertise",
+			"EventFlag.Event_S34_WeaponExpertiseSniper",
+		],
+		35: [
+			"EventFlag.Event_S35_FoundQuests",
+			"EventFlag.Event_S35_MidSeasonCharacter_Quests",
+			"EventFlag.Event_S35_SummerRoadtrip_Quests",
+		],
+		36: [
+			"EventFlag.Event_S36_IslandStories",
+			"EventFlag.Event_S36_MidSeasonCharacter_Quests",
+			"EventFlag.Event_S36_SummerRoadtrip_Quests",
+			"EventFlag.Event_PistolCanary_Quests",
+		],
+		37: [
+			"EventFlag.Event_S37_StoryQuests",
+			"EventFlag.Event_S37_LevelUpPass",
+			"EventFlag.Event_S37_RebootRally",
+		],
+		38: [
+			"EventFlag.Event_S38_Stories",
+			"EventFlag.Event_S38_Stories_P04",
+			"EventFlag.Event_S38_RebootRally",
+		],
+		39: [
+			"EventFlag.Event_S39_HoneyFiber",
+			"EventFlag.Event_S39_Story_P01",
+			"EventFlag.Event_S39_Story_P02",
+			"EventFlag.Event_S39_Story_P03",
+			"EventFlag.Event_S39_Story_P04",
+		],
 	}
 
 	events = list(season_map.get(season, []))
+
+	# Build-gated legacy events (closest behavior to Lawin v1 timeline).
+	if season == 8 and build >= 8.20:
+		events.append("EventFlag.Spring2019.Phase2")
+
+	if season == 9 and build >= 9.20:
+		events.append("EventFlag.Season9.Phase2")
+
+	if season == 10 and build >= 10.40:
+		events.extend([
+			"EventFlag.Fortnitemares",
+			"EventFlag.FortnitemaresPhase1",
+			"EventFlag.FortnitemaresPhase2",
+		])
+
+	if season == 6 and (abs(build - 6.20) < 0.001 or abs(build - 6.21) < 0.001):
+		events.extend([
+			"EventFlag.LobbySeason6Halloween",
+			"EventFlag.HalloweenBattleBus",
+		])
+
+	if season == 5 and abs(build - 5.10) < 0.001:
+		events.append("EventFlag.BirthdayBattleBus")
 
 	if season == 23 and abs(build - 23.10) < 0.001:
 		events.extend(["EventFlag.LTE_WinterFest", "EventFlag.LTE_WinterFestTab", "WF_GUFF_AVAIL"])
@@ -763,8 +902,9 @@ async def lobby_ws(deployment_id: str, websocket: WebSocket) -> None:
 
 
 @app.get("/content/api/pages/fortnite-game/seasonpasses")
-def season_passes() -> Any:
-	return load_json(RESPONSES_DIR / "Athena" / "seasonPasses.json", {})
+def season_passes(request: Request) -> Any:
+	season_passes_data = clone_json(RESPONSES_DIR / "Athena" / "seasonPasses.json", {})
+	return choose_translations_in_json(season_passes_data, request)
 
 
 @app.get("/content/api/pages/fortnite-game/spark-tracks")
@@ -798,6 +938,7 @@ def content_pages(rest: str, request: Request) -> Any:
 	memory = parse_version_info(request)
 	season = int(memory["season"])
 	build = float(memory["build"])
+	contentpages = choose_translations_in_json(contentpages, request)
 
 	try:
 		backgrounds = contentpages["dynamicbackgrounds"]["backgrounds"]["backgrounds"]
@@ -817,13 +958,11 @@ def content_pages(rest: str, request: Request) -> Any:
 			_set_bg(stage, image, 0)
 			_set_bg(stage, image, 1)
 
-		# Default: set stage from season number (Ch1 S1-S9 → season1..9, S10 → seasonx, S11+ → season{n})
+		# Default stage naming: seasonX for old builds, seasonX00 for modern (S21+).
 		if season == 10:
 			default_stage = "seasonx"
-		elif season == 11:
-			default_stage = "season11"
-		elif season >= 12:
-			default_stage = f"season{season}"
+		elif season >= 21:
+			default_stage = f"season{season}00"
 		else:
 			default_stage = f"season{season}"
 		_set_bg_both(default_stage)
@@ -852,6 +991,14 @@ def content_pages(rest: str, request: Request) -> Any:
 		}
 		if season in _SEASON_IMGS:
 			_set_bg("defaultnotris", _SEASON_IMGS[season], 0)
+
+		# Ch1 explicit local fallbacks so old clients don't end up on an empty-looking grid.
+		if season <= 10:
+			base_url = str(request.base_url).rstrip("/")
+			if season == 10:
+				_set_bg("seasonx", f"{base_url}/images/seasonx.png", 0)
+			else:
+				_set_bg(f"season{season}", f"{base_url}/images/lightlobbybg.png", 0)
 
 		# ---------- Build-specific overrides ----------
 		# Ch1
@@ -989,40 +1136,12 @@ def content_pages(rest: str, request: Request) -> Any:
 
 
 @app.post("/api/v1/fortnite-br/{rest:path}/target")
-def br_target(rest: str, payload: dict[str, Any] = Body(default={})) -> Any:
+def br_target(rest: str, request: Request, payload: dict[str, Any] = Body(default={})) -> Any:
 	motd = load_json(RESPONSES_DIR / "Athena" / "motd.json", {})
 	language = str(payload.get("language") or payload.get("parameters", {}).get("language") or "").strip()
 	tags = payload.get("tags", [])
-
-	def _pick_translation(value: Any, lang: str) -> Any:
-		if not isinstance(value, dict):
-			return value
-		if not lang:
-			return value
-		candidates = [
-			lang,
-			lang.replace("_", "-"),
-			lang.split("-")[0],
-			"en-US",
-			"en",
-		]
-		for key in candidates:
-			if key in value and isinstance(value[key], (str, int, float, bool)):
-				return value[key]
-		return value
-
-	def _choose_translations(obj: Any, lang: str) -> Any:
-		if isinstance(obj, dict):
-			mapped = {k: _choose_translations(v, lang) for k, v in obj.items()}
-			if any(k in mapped for k in ("en", "en-US", "fr", "de", "es", "es-419", "it", "pt-BR", "ru", "ja", "ko", "pl", "tr", "zh-CN", "zh-Hant", "ar")):
-				return _pick_translation(mapped, lang)
-			return mapped
-		if isinstance(obj, list):
-			return [_choose_translations(i, lang) for i in obj]
-		return obj
-
 	if language:
-		motd = _choose_translations(motd, language)
+		motd = choose_translations_in_json(motd, request, language)
 
 	if isinstance(motd, dict) and isinstance(tags, list):
 		items = motd.get("contentItems", [])
@@ -3520,6 +3639,15 @@ def matchmaking_session(session_id: str, request: Request) -> dict[str, Any]:
 def timeline(request: Request) -> dict[str, Any]:
 	memory = parse_version_info(request)
 	season = memory["season"]
+	chapter_num, chapter_season = chapter_and_season_from_release(int(season))
+	timeline_season_number = int(season)
+	timeline_template_id = f"AthenaSeason:athenaseason{season}"
+
+	# Modern clients expect season numbering inside the current chapter.
+	if ENABLE_TINY_COMPAT_BOOSTS and int(season) >= 11:
+		timeline_season_number = chapter_season
+		timeline_template_id = f"AthenaSeason:athenaseason{chapter_season}"
+
 	active_events = [
 		{
 			"eventType": f"EventFlag.Season{season}",
@@ -3548,8 +3676,10 @@ def timeline(request: Request) -> dict[str, Any]:
 			"state": {
 				"activeStorefronts": [],
 				"eventNamedWeights": {},
-				"seasonNumber": season,
-				"seasonTemplateId": f"AthenaSeason:athenaseason{season}",
+				"seasonNumber": timeline_season_number,
+				"seasonTemplateId": timeline_template_id,
+				"globalSeasonNumber": int(season),
+				"chapterNumber": chapter_num,
 				"matchXpBonusPoints": 0,
 				"seasonBegin": "2020-01-01T13:00:00Z",
 				"seasonEnd": "9999-01-01T14:00:00Z",
@@ -3866,6 +3996,18 @@ def datarouter_public() -> Response:
 @app.post("/datarouter/api/v1/public/data/clients")
 def datarouter_public_clients() -> Response:
 	return Response(status_code=204)
+
+
+@app.post("/api/v2/dedicated/service_update")
+def dedicated_service_update(payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+	# Legacy BR clients ping this during session bootstrap; original Lawin accepts it.
+	return {}
+
+
+@app.api_route("/api/v2/dedicated/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def dedicated_fallback(rest: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+	# Keep dedicated-service probes permissive to avoid hard failures on unknown subpaths.
+	return {}
 
 
 @app.post("/fortnite/api/feedback/{rest:path}")
