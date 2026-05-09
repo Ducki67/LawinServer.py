@@ -1,0 +1,44 @@
+[
+  {
+    "accountId": "ssd",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-04-22T18:51:30.113Z",
+    "favorite": false
+  },
+  {
+    "accountId": "host",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-04-22T19:10:04.007Z",
+    "favorite": false
+  },
+  {
+    "accountId": "Fortnite-In-PNG",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-04-24T13:35:31.591Z",
+    "favorite": false
+  },
+  {
+    "accountId": "Host",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-04-24T22:33:01.631Z",
+    "favorite": false
+  },
+  {
+    "accountId": "hostaccountalphafncom",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-05-02T21:01:19.209Z",
+    "favorite": false
+  },
+  {
+    "accountId": "player",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-05-09T12:10:42.923Z",
+    "favorite": false
+  }
+]

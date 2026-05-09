@@ -1,0 +1,65 @@
+{
+  "friends": [
+    {
+      "accountId": "ssd",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-04-22T18:51:30.113Z"
+    },
+    {
+      "accountId": "host",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-04-22T19:10:04.007Z"
+    },
+    {
+      "accountId": "Fortnite-In-PNG",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-04-24T13:35:31.591Z"
+    },
+    {
+      "accountId": "Host",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-04-24T22:33:01.631Z"
+    },
+    {
+      "accountId": "hostaccountalphafncom",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-05-02T21:01:19.209Z"
+    },
+    {
+      "accountId": "player",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-05-09T12:10:42.923Z"
+    }
+  ],
+  "incoming": [],
+  "outgoing": [],
+  "suggested": [],
+  "blocklist": [],
+  "settings": {
+    "acceptInvites": "public"
+  }
+}
